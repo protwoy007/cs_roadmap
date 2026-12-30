@@ -1,8 +1,7 @@
 // CyberGrid — Modern Learning Engine & Interactive Workspace
 
-const STORAGE_KEY = "cybergrid_os_v4";
-const PREV_STORAGE_KEY = "cybergrid_os_v3";
-const LEGACY_STORAGE_KEY = "cybergrid_terminal_v2";
+const STORAGE_KEY = "cybergrid_os_v5";
+const PREV_STORAGE_KEYS = ["cybergrid_os_v4", "cybergrid_os_v3", "cybergrid_terminal_v2"];
 
 let state = loadState();
 let currentView = "map";
@@ -81,16 +80,16 @@ function recordActivity(weight = 1) {
 }
 
 function mapLegacyTheme(theme) {
-  if (theme === "cyan" || theme === "azure") return "cobalt";
-  if (theme === "amber") return "copper";
-  if (theme === "redteam" || theme === "rose") return "crimson";
-  return "cobalt";
+  if (theme === "cyan" || theme === "azure" || theme === "cobalt") return "steel";
+  if (theme === "amber" || theme === "copper") return "clay";
+  if (theme === "deep") return "deep";
+  return "teal";
 }
 
 function defaultState() {
   return {
     mode: "light",
-    accent: "cobalt",
+    accent: "teal",
     unlockMode: "guided", // "guided" | "free"
     passedSteps: {},
     watchedVideos: {},
@@ -109,8 +108,8 @@ function migratePayload(parsed, isLegacy = false) {
   const merged = Object.assign(base, parsed);
   if (isLegacy || (parsed.theme && !parsed.accent)) {
     merged.mode = "light";
-    merged.accent = "cobalt";
-  } else if (!["cobalt", "copper", "violet", "crimson"].includes(merged.accent)) {
+    merged.accent = "teal";
+  } else if (!["teal", "steel", "deep", "clay"].includes(merged.accent)) {
     merged.accent = mapLegacyTheme(merged.accent);
   }
   merged.passedSteps = merged.passedSteps || {};
@@ -128,10 +127,13 @@ function migratePayload(parsed, isLegacy = false) {
 
 function loadState() {
   try {
-    const v4 = localStorage.getItem(STORAGE_KEY);
-    if (v4) return migratePayload(JSON.parse(v4), false);
-    const old = localStorage.getItem(PREV_STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
-    return old ? migratePayload(JSON.parse(old), true) : defaultState();
+    const v5 = localStorage.getItem(STORAGE_KEY);
+    if (v5) return migratePayload(JSON.parse(v5), false);
+    for (const key of PREV_STORAGE_KEYS) {
+      const old = localStorage.getItem(key);
+      if (old) return migratePayload(JSON.parse(old), true);
+    }
+    return defaultState();
   } catch {
     return defaultState();
   }
